@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Absences</title>
+<style>
+:root{--bg:#f6f5f1;--surface:#fff;--ink:#1d2a2e;--muted:#6b7a7f;--line:#e2e0d8;--accent:#0f6b6b;--accent-ink:#fff;--today:#fde9a8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121b1d;--surface:#1b282b;--ink:#eef2f1;--muted:#93a4a8;--line:#2d3d41;--accent:#5fc4c0;--accent-ink:#0b1517;--today:#5b4b12}}
+:root[data-theme="dark"]{--bg:#121b1d;--surface:#1b282b;--ink:#eef2f1;--muted:#93a4a8;--line:#2d3d41;--accent:#5fc4c0;--accent-ink:#0b1517;--today:#5b4b12}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Fraunces","Georgia",serif;max-width:560px;margin-inline:auto;padding:0 14px 40px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+button,input,select{font:inherit;color:inherit}
+header{display:flex;align-items:center;justify-content:space-between;padding:18px 0 10px}
+h1{font-size:28px;margin:0;font-weight:600;text-transform:capitalize;letter-spacing:-.01em}
+.nav{display:flex;align-items:center;gap:6px}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:22px;cursor:pointer;display:grid;place-items:center}
+.plus{background:var(--accent);color:var(--accent-ink);border:0;font-size:28px}
+.sub{display:flex;gap:8px;align-items:center;margin-bottom:10px;font-family:system-ui,sans-serif;font-size:14px;color:var(--muted)}
+.sub button{border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:6px 12px;cursor:pointer;font-size:14px}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px;font-family:system-ui,sans-serif}
+.grid{display:grid;grid-template-columns:28px repeat(7,minmax(0,1fr));gap:3px}
+.dow{text-align:center;font-size:12px;color:var(--muted);padding:6px 0}
+.day{min-height:78px;min-width:0;border:1px solid var(--line);border-radius:8px;background:transparent;padding:3px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:stretch;gap:2px;font-size:13px;text-align:center}
+.day.out{visibility:hidden}
+.day.today{background:var(--today)}
+.day.sel{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}
+.dots{display:flex;flex-direction:column;gap:2px;min-width:0}.chip{font-size:10px;line-height:1.25;padding:1px 3px;border-radius:4px;background:var(--bg);color:var(--ink);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left}
+.dot{width:7px;height:7px;border-radius:50%}
+.more{font-size:10px;color:var(--muted);line-height:1.2;text-align:left;padding-left:3px}
+.panel{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-family:system-ui,sans-serif}
+.panel h2{font-family:"Fraunces",Georgia,serif;font-size:19px;margin:0 0 8px;font-weight:600}
+.row{display:flex;align-items:center;gap:10px;padding:6px 0}
+.row .name{flex:1}
+.empty{color:var(--muted);font-size:14px;margin:4px 0}
+.x{border:0;background:transparent;color:var(--muted);font-size:20px;cursor:pointer;padding:4px 8px}
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet-bg.open{display:flex}
+.sheet{background:var(--surface);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom,0px));font-family:system-ui,sans-serif;max-height:88vh;overflow:auto}
+.sheet h3{font-family:"Fraunces",Georgia,serif;font-size:21px;margin:0 0 12px;font-weight:600}
+.menu button.big{display:block;width:100%;text-align:left;padding:14px;margin-bottom:8px;border:1px solid var(--line);border-radius:12px;background:var(--bg);cursor:pointer;font-size:16px}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.primary{margin-top:16px;width:100%;padding:13px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:16px;cursor:pointer}
+.link{background:none;border:0;color:var(--muted);cursor:pointer;padding:10px 0 0;font-size:14px}
+.err{color:#c0392b;font-size:14px;min-height:18px;margin-top:8px}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.sw button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer}
+.sw button.on{border-color:var(--ink)}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0 6px}
+.cats{display:flex;flex-direction:column;gap:8px;margin-top:4px}.cat{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;text-align:left;font-size:16px}.cat.on{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}.cat .dot{width:14px;height:14px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font:13px system-ui,sans-serif;color:var(--muted)}.legend span{display:flex;align-items:center;gap:6px}
+.arow{cursor:pointer}
+.wkn{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);border-radius:8px;background:var(--bg)}
+.tog{margin-top:10px;width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-size:16px}.tog.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+@media (hover:hover){.day:hover{background:var(--bg)}.day.today:hover{background:var(--today)}}
+@media (max-width:420px){.chip{font-size:9px;padding:1px 2px}.day{min-height:70px}h1{font-size:24px}}
+@media (min-width:700px){body{max-width:880px;font-size:17px;padding:0 24px 48px}h1{font-size:34px}.day{min-height:100px;font-size:15px;padding:5px 4px}.chip{font-size:12px;padding:2px 5px}.wkn{font-size:13px}.sheet-bg{align-items:center;padding:20px}.sheet{border-radius:18px;max-width:480px}}
+@media (min-width:1000px){body{max-width:1240px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}.layout .panel{margin-top:0;position:sticky;top:16px}.day{min-height:112px}.chip{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="nav">
+    <button class="ib" id="prev" aria-label="Mois précédent">‹</button>
+    <button class="ib" id="next" aria-label="Mois suivant">›</button>
+    <button class="ib plus" id="plus" aria-label="Ajouter">+</button>
+  </div>
+</header>
+<div class="sub"><button id="todayBtn">Aujourd’hui</button><span id="count"></span></div>
+<div class="layout"><div><div class="cal"><div class="grid" id="grid"></div></div>
+<div class="legend" id="legend"></div>
+</div>
+<div class="panel" id="detail"></div></div>
+
+<div class="sheet-bg" id="bg"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const CATS=[{id:"ancien",label:"Ancien",color:"#2e9e5b"},{id:"assistant",label:"Assistant",color:"#d1495b"},{id:"autres",label:"Autres proclamateurs",color:"#3d5a80"}];
+const cat=p=>CATS.find(c=>c.id===p.cat)||CATS[2];
+const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+let state={people:[],absences:[]};
+try{const s=localStorage.getItem("absences-v1");if(s)state=JSON.parse(s)}catch(e){}
+const save=()=>{try{localStorage.setItem("absences-v1",JSON.stringify(state))}catch(e){}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const pad=n=>String(n).padStart(2,"0");
+const iso=(y,m,d)=>y+"-"+pad(m+1)+"-"+pad(d);
+const fr=s=>{const[y,m,d]=s.split("-");return d+"/"+m+"/"+y};
+const now=new Date();
+let view={y:now.getFullYear(),m:now.getMonth()};
+let sel=iso(now.getFullYear(),now.getMonth(),now.getDate());
+const $=id=>document.getElementById(id);
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const person=id=>state.people.find(p=>p.id===id);
+const isWE=s=>{const[y,m,d]=s.split("-").map(Number);const g=new Date(y,m-1,d).getDay();return g===0||g===6};
+const wk=s=>{const[y,m,d]=s.split("-").map(Number);const t=new Date(Date.UTC(y,m-1,d));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)};
+const lbl=a=>(a.rec?(a.rec==="even"?"Semaines paires":"Semaines impaires")+(a.we===false?" (sans week-end)":" (week-end inclus)")+", ":"")+(a.end==="9999-12-31"?"depuis le "+fr(a.start):a.start===a.end?fr(a.start):fr(a.start)+" → "+fr(a.end));
+const absentOn=d=>state.absences.filter(a=>a.start<=d&&d<=a.end&&person(a.pid)&&(!a.rec||(wk(d)%2===(a.rec==="even"?0:1)&&(a.we!==false||!isWE(d)))));
+
+function render(){
+  $("title").textContent=MOIS[view.m]+" "+view.y;
+  $("legend").innerHTML=CATS.map(c=>'<span><i class="dot" style="background:'+c.color+'"></i>'+c.label+'</span>').join("");
+  const first=new Date(view.y,view.m,1),lead=(first.getDay()+6)%7,days=new Date(view.y,view.m+1,0).getDate();
+  const today=iso(now.getFullYear(),now.getMonth(),now.getDate());
+  let h='<div class="dow" style="font-size:10px">Sem</div>'+["L","M","M","J","V","S","D"].map(d=>'<div class="dow">'+d+'</div>').join("");
+  h+='<div class="wkn">'+wk(iso(view.y,view.m,1))+'</div>';for(let i=0;i<lead;i++)h+='<div class="day out"></div>';
+  for(let d=1;d<=days;d++){
+    const k=iso(view.y,view.m,d),ab=absentOn(k);if(d>1&&(lead+d-1)%7===0)h+='<div class="wkn">'+wk(k)+'</div>';
+    const dots=ab.slice(0,3).map(a=>'<span class="chip" style="border-left:3px solid '+cat(person(a.pid)).color+'">'+esc(person(a.pid).name)+'</span>').join("")+(ab.length>3?'<span class="more">+'+(ab.length-3)+' autres</span>':"");
+    h+='<button class="day'+(k===today?" today":"")+(k===sel?" sel":"")+'" data-d="'+k+'"><span>'+d+'</span><span class="dots">'+dots+'</span></button>';
+  }
+  $("grid").innerHTML=h;
+  $("grid").querySelectorAll(".day:not(.out)").forEach(b=>b.onclick=()=>{sel=b.dataset.d;render()});
+  $("count").textContent=state.people.length?state.people.length+" participant"+(state.people.length>1?"s":""):"Aucun participant";
+  renderDetail();
+}
+function renderDetail(){
+  const ab=absentOn(sel);
+  let h='<h2>'+fr(sel)+'</h2>';
+  if(!state.people.length)h+='<p class="empty">Touchez + pour ajouter un premier participant.</p>';
+  else if(!ab.length)h+='<p class="empty">Personne n’est absent ce jour-là.</p>';
+  else h+=ab.map(a=>{const p=person(a.pid);return '<div class="row"><span class="dot" style="background:'+cat(p).color+';width:12px;height:12px"></span><span class="name">'+esc(p.name)+' <span class="empty">('+cat(p).label+')</span></span><span class="empty">'+lbl(a)+'</span></div>'}).join("");
+  $("detail").innerHTML=h;
+}
+function open(html){$("sheet").innerHTML=html;$("bg").classList.add("open")}
+function close(){$("bg").classList.remove("open")}
+$("bg").onclick=e=>{if(e.target===$("bg"))close()};
+
+function menu(){
+  open('<h3>Que souhaitez-vous faire ?</h3><div class="menu"><button class="big" id="m1">Nouveau participant</button><button class="big" id="m2">Saisir une absence</button><button class="big" id="m4">Voir les absences d’un participant</button><button class="big" id="m3">Modifier un participant</button></div>');
+  $("m1").onclick=personForm;
+  $("m2").onclick=()=>absenceForm();
+  $("m3").onclick=()=>editForm();
+  $("m4").onclick=()=>viewForm();
+}
+let newCat="ancien";
+function personForm(){
+  newCat="ancien";
+  open('<h3>Nouveau participant</h3><label for="pn">Nom</label><input id="pn" placeholder="Prénom ou nom" autocomplete="off"><label>Catégorie</label><div class="cats">'+CATS.map(c=>'<button data-c="'+c.id+'" class="cat'+(c.id===newCat?" on":"")+'"><span class="dot" style="background:'+c.color+'"></span>'+c.label+'</button>').join("")+'</div><div class="err" id="er"></div><button class="primary" id="ok">Ajouter le participant</button><button class="link" id="back">Retour</button>');
+  document.querySelectorAll(".cats button").forEach(b=>b.onclick=()=>{newCat=b.dataset.c;document.querySelectorAll(".cats button").forEach(x=>x.classList.toggle("on",x===b))});
+  $("back").onclick=menu;
+  $("ok").onclick=()=>{
+    const n=$("pn").value.trim();
+    if(!n){$("er").textContent="Saisissez un nom.";return}
+    if(state.people.some(p=>p.name.toLowerCase()===n.toLowerCase())){$("er").textContent="Ce participant existe déjà.";return}
+    const p={id:uid(),name:n,cat:newCat};state.people.push(p);save();render();absenceForm(p.id);
+  };
+  setTimeout(()=>$("pn").focus(),50);
+}
+function absenceForm(pid){
+  if(!state.people.length){personForm();return}
+  pid=pid||state.people[0].id;
+  open('<h3>Saisir une absence</h3><label for="ps">Participant</label><select id="ps">'+state.people.map(p=>'<option value="'+p.id+'"'+(p.id===pid?" selected":"")+'>'+esc(p.name)+' ('+cat(p).label+')</option>').join("")+'</select><div class="cols"><div><label for="d1">Du</label><input type="date" id="d1" value="'+sel+'"></div><div><label for="d2">Au</label><input type="date" id="d2" value="'+sel+'"></div></div><label for="rc">Répétition</label><select id="rc"><option value="">Aucune (dates choisies)</option><option value="even">Toutes les semaines paires</option><option value="odd">Toutes les semaines impaires</option></select><button type="button" class="tog" id="we" aria-pressed="false" style="display:none">Week-end inclus</button><div class="empty" id="hint" style="font-size:13px;margin-top:6px"></div><div class="err" id="er"></div><button class="primary" id="ok">Enregistrer l’absence</button><hr><div id="list"></div><button class="link" id="back">Retour</button>');
+  const list=()=>{
+    const p=person($("ps").value);
+    const mine=state.absences.filter(a=>a.pid===p.id).sort((a,b)=>a.start.localeCompare(b.start));
+    $("list").innerHTML='<div class="row"><b class="name">Absences de '+esc(p.name)+'</b><button class="x" id="delp" title="Supprimer le participant">Supprimer</button></div>'+(mine.length?mine.map(a=>'<div class="row"><span class="name">'+lbl(a)+'</span><button class="x" data-a="'+a.id+'" aria-label="Supprimer">×</button></div>').join(""):'<p class="empty">Aucune absence enregistrée.</p>');
+    $("list").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{state.absences=state.absences.filter(a=>a.id!==b.dataset.a);save();render();list()});
+    $("delp").onclick=()=>{
+      $("delp").textContent="Confirmer";
+      $("delp").onclick=()=>{state.people=state.people.filter(x=>x.id!==p.id);state.absences=state.absences.filter(a=>a.pid!==p.id);save();render();state.people.length?absenceForm():close()};
+    };
+  };
+  list();
+  $("ps").onchange=list;
+  $("d1").onchange=()=>{if($("d2").value&&$("d2").value<$("d1").value)$("d2").value=$("d1").value};
+  $("we").onclick=()=>{const on=!$("we").classList.contains("on");$("we").classList.toggle("on",on);$("we").setAttribute("aria-pressed",on)};
+  $("rc").onchange=()=>{$("we").style.display=$("rc").value?"block":"none";
+    if($("rc").value){$("d2").value="";$("hint").textContent="Laissez « Au » vide pour répéter sans date de fin. Semaines numérotées selon le calendrier ISO (début le lundi)."}
+    else{$("hint").textContent="";if(!$("d2").value)$("d2").value=$("d1").value}
+  };
+  $("back").onclick=menu;
+  $("ok").onclick=()=>{
+    const rec=$("rc").value,a=$("d1").value,b=$("d2").value||(rec?"9999-12-31":"");
+    if(!a||!b){$("er").textContent="Choisissez les deux dates.";return}
+    if(b<a){$("er").textContent="La date de fin précède la date de début.";return}
+    state.absences.push({id:uid(),pid:$("ps").value,start:a,end:b,rec:rec,we:$("we").classList.contains("on")});save();
+    const[y,m]=a.split("-").map(Number);view={y:y,m:m-1};sel=a;
+    render();list();$("er").textContent="";
+  };
+}
+function viewForm(pid){
+  if(!state.people.length){personForm();return}
+  pid=pid||state.people[0].id;
+  const p=person(pid);
+  const mine=state.absences.filter(a=>a.pid===pid).sort((a,b)=>a.start.localeCompare(b.start));
+  open('<h3>Absences d’un participant</h3><label for="vs">Participant</label><select id="vs">'+state.people.map(x=>'<option value="'+x.id+'"'+(x.id===pid?" selected":"")+'>'+esc(x.name)+' ('+cat(x).label+')</option>').join("")+'</select><hr>'+(mine.length?mine.map(a=>'<div class="row arow" data-s="'+a.start+'"><span class="dot" style="background:'+cat(p).color+';width:12px;height:12px"></span><span class="name">'+lbl(a)+'</span></div>').join("")+'<p class="empty" style="font-size:13px">Touchez une absence pour l’afficher dans le calendrier.</p>':'<p class="empty">Aucune absence enregistrée.</p>')+'<button class="link" id="back">Retour</button>');
+  $("vs").onchange=()=>viewForm($("vs").value);
+  document.querySelectorAll(".arow").forEach(r=>r.onclick=()=>{const[y,m]=r.dataset.s.split("-").map(Number);view={y:y,m:m-1};sel=r.dataset.s;close();render()});
+  $("back").onclick=menu;
+}
+function editForm(pid){
+  if(!state.people.length){personForm();return}
+  pid=pid||state.people[0].id;
+  const p=person(pid);let ec=cat(p).id;
+  open('<h3>Modifier un participant</h3><label for="es">Participant</label><select id="es">'+state.people.map(x=>'<option value="'+x.id+'"'+(x.id===pid?" selected":"")+'>'+esc(x.name)+' ('+cat(x).label+')</option>').join("")+'</select><label for="en">Nom</label><input id="en" value="'+esc(p.name)+'" autocomplete="off"><label>Catégorie</label><div class="cats">'+CATS.map(c=>'<button data-c="'+c.id+'" class="cat'+(c.id===ec?" on":"")+'"><span class="dot" style="background:'+c.color+'"></span>'+c.label+'</button>').join("")+'</div><div class="err" id="er"></div><button class="primary" id="ok">Enregistrer les modifications</button><button class="link" id="del">Supprimer ce participant</button><br><button class="link" id="back">Retour</button>');
+  $("es").onchange=()=>editForm($("es").value);
+  document.querySelectorAll(".cats button").forEach(b=>b.onclick=()=>{ec=b.dataset.c;document.querySelectorAll(".cats button").forEach(x=>x.classList.toggle("on",x===b))});
+  $("back").onclick=menu;
+  $("ok").onclick=()=>{
+    const n=$("en").value.trim();
+    if(!n){$("er").style.color="";$("er").textContent="Saisissez un nom.";return}
+    if(state.people.some(x=>x.id!==p.id&&x.name.toLowerCase()===n.toLowerCase())){$("er").style.color="";$("er").textContent="Ce nom est déjà utilisé.";return}
+    p.name=n;p.cat=ec;save();render();
+    $("es").innerHTML=state.people.map(x=>'<option value="'+x.id+'"'+(x.id===p.id?" selected":"")+'>'+esc(x.name)+' ('+cat(x).label+')</option>').join("");
+    $("er").style.color="var(--accent)";$("er").textContent="Modifications enregistrées.";
+  };
+  $("del").onclick=()=>{
+    $("del").textContent="Confirmer la suppression (ses absences seront supprimées)";
+    $("del").onclick=()=>{state.people=state.people.filter(x=>x.id!==p.id);state.absences=state.absences.filter(a=>a.pid!==p.id);save();render();state.people.length?editForm():close()};
+  };
+}
+$("plus").onclick=menu;
+$("prev").onclick=()=>{view.m--;if(view.m<0){view.m=11;view.y--}render()};
+$("next").onclick=()=>{view.m++;if(view.m>11){view.m=0;view.y++}render()};
+$("todayBtn").onclick=()=>{view={y:now.getFullYear(),m:now.getMonth()};sel=iso(now.getFullYear(),now.getMonth(),now.getDate());render()};
+render();
+</script>
+</body>
+</html>
