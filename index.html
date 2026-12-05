@@ -150,8 +150,10 @@ function renderDetail(){
   let h='<h2>'+fr(sel)+'</h2>';
   if(!state.people.length)h+='<p class="empty">Touchez + pour ajouter un premier participant.</p>';
   else if(!ab.length)h+='<p class="empty">Personne n’est absent ce jour-là.</p>';
-  else h+=ab.map(a=>{const p=person(a.pid);return '<div class="row"><span class="dot" style="background:'+cat(p).color+';width:12px;height:12px"></span><span class="name">'+esc(p.name)+' <span class="empty">('+cat(p).label+')</span></span><span class="empty">'+lbl(a)+'</span></div>'}).join("");
+  else h+=ab.map(a=>{const p=person(a.pid);return '<div class="row arow" data-a="'+a.id+'"><span class="dot" style="background:'+cat(p).color+';width:12px;height:12px"></span><span class="name">'+esc(p.name)+' <span class="empty">('+cat(p).label+')</span></span><span class="empty">'+lbl(a)+'</span></div>'}).join("");
+  if(ab.length)h+='<p class="empty" style="font-size:13px">Touchez une absence pour la modifier ou la supprimer.</p>';
   $("detail").innerHTML=h;
+  $("detail").querySelectorAll(".arow").forEach(r=>r.onclick=()=>editAbs(r.dataset.a));
 }
 function open(html){$("sheet").innerHTML=html;$("bg").classList.add("open")}
 function close(){$("bg").classList.remove("open")}
@@ -211,6 +213,24 @@ function absenceForm(pid){
     const[y,m]=a.split("-").map(Number);view={y:y,m:m-1};sel=a;
     render();list();$("er").textContent="";
   };
+}
+function updAbs(a){const i=state.absences.findIndex(x=>x.id===a.id);if(i>=0)state.absences[i]=a;save();if(DB)wr(DB.collection("absences").doc(a.id).set({pid:a.pid,start:a.start,end:a.end,rec:a.rec||"",we:!!a.we,slots:a.slots||[]}))}
+function editAbs(id){
+  const a=state.absences.find(x=>x.id===id);if(!a||!person(a.pid))return;
+  const p=person(a.pid),inf=a.end==="9999-12-31";
+  open('<h3>Modifier l’absence</h3><p class="empty">'+esc(p.name)+' ('+cat(p).label+')</p><div class="cols"><div><label for="e1">Du</label><input type="date" id="e1" value="'+a.start+'"></div><div><label for="e2">Au</label><input type="date" id="e2" value="'+(inf?"":a.end)+'"></div></div><label>Créneaux (aucun choisi = toute la journée)</label><div class="slots">'+[["matin","Matin"],["apm","Après-midi"],["nuit","Nuit"]].map(k=>'<button type="button" class="tog sl'+((a.slots||[]).includes(k[0])?" on":"")+'" data-s="'+k[0]+'">'+k[1]+'</button>').join("")+'</div><label for="erc">Répétition</label><select id="erc"><option value="">Aucune (dates choisies)</option><option value="even"'+(a.rec==="even"?" selected":"")+'>Toutes les semaines paires</option><option value="odd"'+(a.rec==="odd"?" selected":"")+'>Toutes les semaines impaires</option></select><button type="button" class="tog'+(a.we!==false?" on":"")+'" id="ewe" style="display:'+(a.rec?"block":"none")+'">Week-end inclus</button>'+(a.rec?'<p class="empty" style="font-size:13px">Cette modification s’applique à toute la répétition.</p>':'')+'<div class="err" id="er"></div><button class="primary" id="ok">Enregistrer</button><button class="link" id="del">Supprimer cette absence</button><br><button class="link" id="back">Annuler</button>');
+  document.querySelectorAll(".sl").forEach(b=>b.onclick=()=>b.classList.toggle("on"));
+  $("ewe").onclick=()=>$("ewe").classList.toggle("on");
+  $("erc").onchange=()=>{$("ewe").style.display=$("erc").value?"block":"none"};
+  $("back").onclick=close;
+  $("ok").onclick=()=>{
+    const rec=$("erc").value,s1=$("e1").value,s2=$("e2").value||(rec?"9999-12-31":"");
+    if(!s1||!s2){$("er").textContent="Choisissez les deux dates.";return}
+    if(s2<s1){$("er").textContent="La date de fin précède la date de début.";return}
+    updAbs({id:a.id,pid:a.pid,start:s1,end:s2,rec:rec,we:$("ewe").classList.contains("on"),slots:[...document.querySelectorAll(".sl.on")].map(x=>x.dataset.s)});
+    close();render();
+  };
+  $("del").onclick=()=>{$("del").textContent="Confirmer la suppression";$("del").onclick=()=>{delAbs(a.id);close();render()}};
 }
 function viewForm(pid){
   if(!state.people.length){personForm();return}
