@@ -55,6 +55,7 @@ hr{border:0;border-top:1px solid var(--line);margin:16px 0 6px}
 .cats{display:flex;flex-direction:column;gap:8px;margin-top:4px}.cat{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;text-align:left;font-size:16px}.cat.on{border-color:var(--accent);outline:2px solid var(--accent);outline-offset:-2px}.cat .dot{width:14px;height:14px}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font:13px system-ui,sans-serif;color:var(--muted)}.legend span{display:flex;align-items:center;gap:6px}
 .arow{cursor:pointer}
+.slots{display:flex;gap:8px;margin-top:6px}.slots .tog{margin-top:0;flex:1;padding:11px 4px;font-size:15px}
 .sync{font:13px system-ui,sans-serif;color:var(--muted);margin:-2px 0 10px}.sync.bad{color:#c0392b}.sync button{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:4px 10px;cursor:pointer;font-size:13px}
 .wkn{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);border-radius:8px;background:var(--bg)}
 .tog{margin-top:10px;width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-size:16px}.tog.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
@@ -92,7 +93,7 @@ const FIREBASE_CONFIG={
   projectId:"absences-e32cd",
   storageBucket: "absences-e32cd.firebasestorage.app",
   messagingSenderId: "100556799921",
-  appId:"1:100556799921:web: 076c13af692d5b4f28c790"
+  appId:"1:100556799921:web:076c13af692d5b4f28c790"
 };
 /* =========================================================================== */
 const CATS=[{id:"ancien",label:"Ancien",color:"#2e9e5b"},{id:"assistant",label:"Assistant",color:"#d1495b"},{id:"autres",label:"Autres proclamateurs",color:"#3d5a80"}];
@@ -105,7 +106,7 @@ const wr=p=>{if(p&&p.catch)p.catch(()=>{setSync("Modification refusée : vous n�
 function setSync(t,bad,btn){const e=$("sync");e.textContent=t;e.className="sync"+(bad?" bad":"");if(btn){const b=document.createElement("button");b.textContent=btn.label;b.onclick=btn.fn;e.append(" ",b)}}
 function putPerson(p){const i=state.people.findIndex(x=>x.id===p.id);if(i<0)state.people.push(p);else state.people[i]=p;save();if(DB)wr(DB.collection("people").doc(p.id).set({name:p.name,cat:p.cat}))}
 function delPerson(id){const gone=state.absences.filter(a=>a.pid===id);state.people=state.people.filter(x=>x.id!==id);state.absences=state.absences.filter(a=>a.pid!==id);save();if(DB){wr(DB.collection("people").doc(id).delete());gone.forEach(a=>wr(DB.collection("absences").doc(a.id).delete()))}}
-function putAbs(a){state.absences.push(a);save();if(DB)wr(DB.collection("absences").doc(a.id).set({pid:a.pid,start:a.start,end:a.end,rec:a.rec||"",we:!!a.we}))}
+function putAbs(a){state.absences.push(a);save();if(DB)wr(DB.collection("absences").doc(a.id).set({pid:a.pid,start:a.start,end:a.end,rec:a.rec||"",we:!!a.we,slots:a.slots||[]}))}
 function delAbs(id){state.absences=state.absences.filter(a=>a.id!==id);save();if(DB)wr(DB.collection("absences").doc(id).delete())}
 function importLegacy(){legacy.people.forEach(p=>wr(DB.collection("people").doc(p.id).set({name:p.name,cat:p.cat||"autres"})));legacy.absences.forEach(a=>wr(DB.collection("absences").doc(a.id).set({pid:a.pid,start:a.start,end:a.end,rec:a.rec||"",we:a.we!==false})));legacy={people:[],absences:[]};setSync("Import en cours…")}
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -120,19 +121,23 @@ const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&qu
 const person=id=>state.people.find(p=>p.id===id);
 const isWE=s=>{const[y,m,d]=s.split("-").map(Number);const g=new Date(y,m-1,d).getDay();return g===0||g===6};
 const wk=s=>{const[y,m,d]=s.split("-").map(Number);const t=new Date(Date.UTC(y,m-1,d));t.setUTCDate(t.getUTCDate()+4-(t.getUTCDay()||7));const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)};
-const lbl=a=>(a.rec?(a.rec==="even"?"Semaines paires":"Semaines impaires")+(a.we===false?" (sans week-end)":" (week-end inclus)")+", ":"")+(a.end==="9999-12-31"?"depuis le "+fr(a.start):a.start===a.end?fr(a.start):fr(a.start)+" → "+fr(a.end));
+const SL={matin:"matin",apm:"après-midi",nuit:"nuit"};
+const slTxt=a=>a.slots&&a.slots.length?" – "+a.slots.map(x=>SL[x]).join(", "):"";
+const slTag=a=>a.slots&&a.slots.length?a.slots.map(x=>({matin:"M",apm:"A",nuit:"N"})[x]).join("/")+"_":"";
+const lbl0=a=>(a.rec?(a.rec==="even"?"Semaines paires":"Semaines impaires")+(a.we===false?" (sans week-end)":" (week-end inclus)")+", ":"")+(a.end==="9999-12-31"?"depuis le "+fr(a.start):a.start===a.end?fr(a.start):fr(a.start)+" → "+fr(a.end));
+const lbl=a=>lbl0(a)+slTxt(a);
 const absentOn=d=>state.absences.filter(a=>a.start<=d&&d<=a.end&&person(a.pid)&&(!a.rec||(wk(d)%2===(a.rec==="even"?0:1)&&(a.we!==false||!isWE(d)))));
 
 function render(){
   $("title").textContent=MOIS[view.m]+" "+view.y;
-  $("legend").innerHTML=CATS.map(c=>'<span><i class="dot" style="background:'+c.color+'"></i>'+c.label+'</span>').join("");
+  $("legend").innerHTML=CATS.map(c=>'<span><i class="dot" style="background:'+c.color+'"></i>'+c.label+'</span>').join("")+'<span>M matin, A après-midi, N nuit</span>';
   const first=new Date(view.y,view.m,1),lead=(first.getDay()+6)%7,days=new Date(view.y,view.m+1,0).getDate();
   const today=iso(now.getFullYear(),now.getMonth(),now.getDate());
   let h='<div class="dow" style="font-size:10px">Sem</div>'+["L","M","M","J","V","S","D"].map(d=>'<div class="dow">'+d+'</div>').join("");
   h+='<div class="wkn">'+wk(iso(view.y,view.m,1))+'</div>';for(let i=0;i<lead;i++)h+='<div class="day out"></div>';
   for(let d=1;d<=days;d++){
     const k=iso(view.y,view.m,d),ab=absentOn(k);if(d>1&&(lead+d-1)%7===0)h+='<div class="wkn">'+wk(k)+'</div>';
-    const dots=ab.slice(0,3).map(a=>'<span class="chip" style="border-left:3px solid '+cat(person(a.pid)).color+'">'+esc(person(a.pid).name)+'</span>').join("")+(ab.length>3?'<span class="more">+'+(ab.length-3)+' autres</span>':"");
+    const dots=ab.slice(0,3).map(a=>'<span class="chip" style="border-left:3px solid '+cat(person(a.pid)).color+'">'+slTag(a)+esc(person(a.pid).name)+'</span>').join("")+(ab.length>3?'<span class="more">+'+(ab.length-3)+' autres</span>':"");
     h+='<button class="day'+(k===today?" today":"")+(k===sel?" sel":"")+'" data-d="'+k+'"><span>'+d+'</span><span class="dots">'+dots+'</span></button>';
   }
   $("grid").innerHTML=h;
@@ -177,7 +182,7 @@ function personForm(){
 function absenceForm(pid){
   if(!state.people.length){personForm();return}
   pid=pid||state.people[0].id;
-  open('<h3>Saisir une absence</h3><label for="ps">Participant</label><select id="ps">'+state.people.map(p=>'<option value="'+p.id+'"'+(p.id===pid?" selected":"")+'>'+esc(p.name)+' ('+cat(p).label+')</option>').join("")+'</select><div class="cols"><div><label for="d1">Du</label><input type="date" id="d1" value="'+sel+'"></div><div><label for="d2">Au</label><input type="date" id="d2" value="'+sel+'"></div></div><label for="rc">Répétition</label><select id="rc"><option value="">Aucune (dates choisies)</option><option value="even">Toutes les semaines paires</option><option value="odd">Toutes les semaines impaires</option></select><button type="button" class="tog" id="we" aria-pressed="false" style="display:none">Week-end inclus</button><div class="empty" id="hint" style="font-size:13px;margin-top:6px"></div><div class="err" id="er"></div><button class="primary" id="ok">Enregistrer l’absence</button><hr><div id="list"></div><button class="link" id="back">Retour</button>');
+  open('<h3>Saisir une absence</h3><label for="ps">Participant</label><select id="ps">'+state.people.map(p=>'<option value="'+p.id+'"'+(p.id===pid?" selected":"")+'>'+esc(p.name)+' ('+cat(p).label+')</option>').join("")+'</select><div class="cols"><div><label for="d1">Du</label><input type="date" id="d1" value="'+sel+'"></div><div><label for="d2">Au</label><input type="date" id="d2" value="'+sel+'"></div></div><label>Créneaux (aucun choisi = toute la journée)</label><div class="slots"><button type="button" class="tog sl" data-s="matin">Matin</button><button type="button" class="tog sl" data-s="apm">Après-midi</button><button type="button" class="tog sl" data-s="nuit">Nuit</button></div><label for="rc">Répétition</label><select id="rc"><option value="">Aucune (dates choisies)</option><option value="even">Toutes les semaines paires</option><option value="odd">Toutes les semaines impaires</option></select><button type="button" class="tog" id="we" aria-pressed="false" style="display:none">Week-end inclus</button><div class="empty" id="hint" style="font-size:13px;margin-top:6px"></div><div class="err" id="er"></div><button class="primary" id="ok">Enregistrer l’absence</button><hr><div id="list"></div><button class="link" id="back">Retour</button>');
   const list=()=>{
     const p=person($("ps").value);
     const mine=state.absences.filter(a=>a.pid===p.id).sort((a,b)=>a.start.localeCompare(b.start));
@@ -191,6 +196,7 @@ function absenceForm(pid){
   list();
   $("ps").onchange=list;
   $("d1").onchange=()=>{if($("d2").value&&$("d2").value<$("d1").value)$("d2").value=$("d1").value};
+  document.querySelectorAll(".sl").forEach(b=>b.onclick=()=>b.classList.toggle("on"));
   $("we").onclick=()=>{const on=!$("we").classList.contains("on");$("we").classList.toggle("on",on);$("we").setAttribute("aria-pressed",on)};
   $("rc").onchange=()=>{$("we").style.display=$("rc").value?"block":"none";
     if($("rc").value){$("d2").value="";$("hint").textContent="Laissez « Au » vide pour répéter sans date de fin. Semaines numérotées selon le calendrier ISO (début le lundi)."}
@@ -201,7 +207,7 @@ function absenceForm(pid){
     const rec=$("rc").value,a=$("d1").value,b=$("d2").value||(rec?"9999-12-31":"");
     if(!a||!b){$("er").textContent="Choisissez les deux dates.";return}
     if(b<a){$("er").textContent="La date de fin précède la date de début.";return}
-    putAbs({id:uid(),pid:$("ps").value,start:a,end:b,rec:rec,we:$("we").classList.contains("on")});
+    putAbs({id:uid(),pid:$("ps").value,start:a,end:b,rec:rec,we:$("we").classList.contains("on"),slots:[...document.querySelectorAll(".sl.on")].map(x=>x.dataset.s)});
     const[y,m]=a.split("-").map(Number);view={y:y,m:m-1};sel=a;
     render();list();$("er").textContent="";
   };
